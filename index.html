@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hot or Cold: Escape</title>
+<link rel="stylesheet" href="css/game.css" />
+<!-- Tone.js makes the sound, Socket.IO talks to the phone. Both of these come from the internet. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+<!-- THE ROOM: everything you see during a round is drawn on this canvas. A canvas is an empty picture that our code
+     paints on (draw-room.js and draw-hud.js). The size here is only for the start, room.js changes it to fit your room -->
+<div id="wrap"><canvas id="c" width="960" height="640"></canvas></div>
+
+<!-- MENU: it covers the room until you press Start. menu.js makes all of these buttons and lists do something -->
+<div class="overlay" id="menu">
+ <div class="panel menu">
+  <h1>HOT OR COLD: ESCAPE</h1>
+  <p class="sub">Find the keys by ear. Put your headphones on.</p>
+
+  <!-- the choices most people need. The value="..." is what the code sees, and the words after it are what you see -->
+  <div class="main">
+    <label>Level
+      <select id="level">
+        <option value="1">Level 1 · 3 keys · 3:00</option>
+        <option value="2">Level 2 · 4 keys · 4:00</option>
+        <option value="3">Level 3 · 5 keys · 5:00</option>
+        <option value="4">Level 4 · 5 keys + Chaser</option>
+        <option value="5">Level 5 · 5:00 · Chaser + James's weapons</option>
+      </select></label>
+    <label>Escapee moves with
+      <select id="trk">
+        <option value="keys">Keyboard</option>
+        <option value="phone">Phone (walking)</option>
+      </select></label>
+  </div>
+
+  <div id="phonebox" class="callout" hidden>
+    <div>Room code <b id="pcode">----</b></div>
+    <p class="note" id="purl"></p>
+    <p class="note" id="pstat">Phone: not connected</p>
+  </div>
+
+  <div class="startrow">
+    <button class="go" id="start">Start</button>
+    <button id="helpbtn">How to play</button>
+  </div>
+  <p class="note warn" id="status"></p>
+  <p class="note" style="text-align:center;opacity:.6;margin-top:2px">version: 8 Dec, move during narration</p>
+
+  <!-- HOW TO PLAY (hidden until the button is pressed) -->
+  <div class="help howto">
+    <div class="cols">
+      <div class="role"><b class="e">ESCAPEE</b> &nbsp;<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+        <p>Collect every key. Listen for the nearest key's twinkle: it comes from the side the key is on, gets louder
+        as you get closer, and goes muffled when the key is behind you (down the screen). The music plays quietly underneath.</p></div>
+      <div class="role" id="chaserCard"><b class="c">CHASER</b> &nbsp;<kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd>
+        <p>Levels 4–5 only. Catch the Escapee. Your sonar beep gets higher and turns into a double-beep as you get close.</p></div>
+    </div>
+    <p class="note">A short spoken introduction plays before each level (<kbd>Space</kbd> skips it). In game: <kbd>Esc</kbd> pause &middot; <kbd>R</kbd> restart &middot; <kbd>M</kbd> menu</p>
+    <p class="note"><b>Phone mode:</b> open the /phone address on the phone, type the room code and join. Tap <i>Enable walking sensors</i>,
+      stand in the middle of the room facing the top wall and tap calibrate. A new game starts in the middle; <i>Next level</i> carries on from where you finished. If the dot drifts, drag it back
+      on this screen or steer it with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (or the arrow keys when nobody is playing the Chaser on them). Sound comes from this laptop, so the walker needs wireless headphones paired to it.</p>
+  </div>
+
+  <!-- everything else folds away. <details> is a section the browser can open and shut by itself, with no code from us -->
+  <details class="fold">
+    <summary>Sound setup</summary>
+    <label class="radio"><input type="radio" name="mode" value="devices" checked> <b>Two headphones</b> <span class="note">each player on their own device (Chrome / Edge)</span></label>
+    <label class="radio"><input type="radio" name="mode" value="speakers"> <b>One headset / speakers</b> <span class="note">best for testing on your own</span></label>
+
+    <div id="dev">
+      <div class="cols">
+        <label>Escapee output<select id="sink1"><option value="">System default</option></select></label>
+        <label>Chaser output<select id="sink2"><option value="">System default</option></select></label>
+      </div>
+      <div class="row"><button id="detect">Find headphones</button></div>
+      <p class="note">Pair both headsets with the laptop first. Chrome may ask for microphone permission just to show device names. Nothing is recorded.</p>
+    </div>
+    <label style="max-width:260px">Chaser sound
+      <select id="chsnd"><option value="growl">Growl</option><option value="steps">Footsteps</option><option value="chains">Dragging chains</option><option value="breath">Breathing</option></select></label>
+    <div class="row">
+      <button id="rawbeep">Beep</button>
+      <button id="test1">Test direction</button>
+      <button id="test3">Test music</button>
+      <button id="test4">Test alarm</button>
+      <button id="test2">Test Chaser</button>
+    </div>
+    <p class="note" id="route"></p>
+    <p class="note" id="meters"></p>
+  </details>
+
+  <details class="fold">
+    <summary>Room size <span class="note" id="roomsum"></span></summary>
+    <div class="cols">
+      <label>Width (m, 4 to 16)<input type="number" id="rw" min="4" max="16" step="0.5"></label>
+      <label>Depth (m, 3 to 10)<input type="number" id="rh" min="3" max="10" step="0.5"></label>
+    </div>
+    <canvas id="roomprev" width="720" height="480"></canvas>
+    <p class="note">Each square is 1 metre. For phone mode this has to match the real room.</p>
+  </details>
+ </div>
+</div>
+
+<!-- END OF A ROUND: the title and the message are empty here because finish.js fills them in -->
+<div class="overlay" id="end" hidden>
+ <div class="panel" style="text-align:center;max-width:520px">
+  <p class="big" id="endtitle"></p>
+  <p class="sub" id="endsub"></p>
+  <div class="row" style="justify-content:center;margin-top:16px">
+    <button class="go" id="nextlvl" hidden>Next level (N)</button>
+    <button class="go" id="again">Play again (R)</button>
+    <button id="tomenu">Menu (M)</button>
+  </div>
+ </div>
+</div>
+<!-- LEVEL 5 OPERATOR PANEL: what the player is hearing, and the Ducked / Didn't duck buttons (see weapon-panel.js) -->
+<div id="op" hidden>
+  <h3>OPERATOR &middot; LEVEL 5 &middot; JAMES'S WEAPONS</h3>
+  <div class="lbl">Player is hearing</div>
+  <div class="hear" id="opHear">-</div>
+  <section id="opObs" hidden>
+    <div class="lbl" id="opObsLbl">Weapon</div>
+    <div class="big" id="opObsTitle">-</div>
+    <div id="opObsInfo"></div>
+    <div class="row"><button class="ok" id="opPass">✓ Ducked (3)</button><button class="bad" id="opFail">✗ Didn't duck (4)</button></div>
+  </section>
+  <section id="opNext" hidden><div class="lbl">Next throw</div><div id="opNextInfo"></div></section>
+  <section><div class="lbl">What happened</div><ul id="opLog"></ul></section>
+</div>
+
+<!-- NARRATION BAR: shows while the narrator is talking -->
+<div id="brief" hidden>
+  <b id="brieftitle"></b>
+  <span>Narration playing. Move the player into position: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or drag the dot.</span>
+  <span id="brieffacing" hidden></span>
+  <button id="briefskip">Skip (Space)</button>
+</div>
+<!-- PAUSE: "hidden" keeps it out of sight until screens.js takes that off -->
+<div class="overlay" id="pause" hidden>
+ <div class="panel" style="text-align:center;max-width:420px">
+  <p class="big">Paused</p>
+  <div class="row" style="justify-content:center;margin-top:16px">
+    <button class="go" id="resume">Resume (Esc)</button>
+    <button class="go" id="pausenext">Next level (N)</button>
+    <button id="pausemenu">Menu (M)</button>
+  </div>
+ </div>
+</div>
+
+<!-- The game's code. The order matters: each file can use things from the files above it. -->
+<!-- settings first, because everything else uses them -->
+<script src="js/game/settings-narration.js"></script>
+<script src="js/game/settings-sound.js"></script>
+<script src="js/game/settings-levels.js"></script>
+<script src="js/game/game-state.js"></script>
+<!-- the phone -->
+<script src="js/game/phone-link.js"></script>
+<script src="js/game/phone-position.js"></script>
+<!-- sound -->
+<script src="js/game/audio-helpers.js"></script>
+<script src="js/game/virtual-head.js"></script>
+<script src="js/game/audio-escapee.js"></script>
+<script src="js/game/horror-music.js"></script>
+<script src="js/game/audio-chaser.js"></script>
+<script src="js/game/audio-start.js"></script>
+<script src="js/game/audio-output.js"></script>
+<script src="js/game/key-twinkle.js"></script>
+<script src="js/game/sound-tests.js"></script>
+<script src="js/game/sound-effects.js"></script>
+<script src="js/game/sound-direction.js"></script>
+<script src="js/game/music.js"></script>
+<script src="js/game/music-mood.js"></script>
+<script src="js/game/sound-loop.js"></script>
+<!-- the game itself -->
+<script src="js/game/movement.js"></script>
+<script src="js/game/room.js"></script>
+<script src="js/game/narration.js"></script>
+<script src="js/game/narration-play.js"></script>
+<script src="js/game/rounds.js"></script>
+<script src="js/game/briefing.js"></script>
+<script src="js/game/screens.js"></script>
+<script src="js/game/finish.js"></script>
+<script src="js/game/chaser-ai.js"></script>
+<script src="js/game/weapons.js"></script>
+<script src="js/game/weapon-panel.js"></script>
+<script src="js/game/update.js"></script>
+<!-- drawing -->
+<script src="js/game/draw-room.js"></script>
+<script src="js/game/draw-hud.js"></script>
+<!-- buttons and keys, then main.js starts it all -->
+<script src="js/game/keyboard.js"></script>
+<script src="js/game/menu.js"></script>
+<script src="js/game/main.js"></script>
+</body>
+</html>

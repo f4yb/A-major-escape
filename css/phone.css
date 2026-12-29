@@ -1,0 +1,35 @@
+/* How the phone page looks. */
+
+/* same colours as the game on the laptop */
+:root { --bg:#07080c; --panel:#10131b; --line:#252b3b; --txt:#d9deea; --mute:#8a93a8; --esc:#35e0c2; --chs:#ff3b4e; --key:#ffcf4a; }
+/* border-box means a box's padding is part of its size, which makes everything easier to line up */
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html, body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+/* env(safe-area...) is the part of the screen the notch or the rounded corners get in the way of. max picks whichever is
+   bigger, so there's always some space */
+body { padding:max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+/* never wider than 520 pixels, so it still looks fine if you open it on a laptop to test */
+main { max-width:520px; margin:0 auto; }
+h1 { font-size:20px; letter-spacing:.06em; margin:4px 0 12px; }
+
+/* the boxes */
+.card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin:12px 0; }
+
+/* big buttons, because you press these while standing up */
+button, input { font:inherit; color:var(--txt); border-radius:12px; min-height:52px; width:100%; }
+/* touch-action stops a quick double tap from zooming in */
+button { background:#1a2030; border:1px solid #333c55; font-weight:600; padding:12px 16px; cursor:pointer; touch-action:manipulation; }
+button.go { background:#1d6b5d; border-color:var(--esc); }
+button + button { margin-top:10px; }
+/* spaced out capitals, so the four letters are easy to check */
+input { background:#0b0d12; border:1px solid #333c55; padding:12px; text-align:center; font-size:24px; letter-spacing:.3em; text-transform:uppercase; }
+
+/* the big number: how far to the nearest key */
+/* tabular-nums makes every number the same width, so it doesn't wobble about while it changes */
+.big { font-size:64px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; color:var(--key); }
+.label { color:var(--mute); font-size:14px; margin-top:6px; }
+.row { display:flex; justify-content:space-between; gap:10px; font-variant-numeric:tabular-nums; }
+.warn { color:#ffb454; }
+.err { margin-top:10px; padding:10px 12px; border-radius:10px; background:#3a1218; border:1px solid var(--chs); }
+#state { font-weight:700; font-size:18px; }

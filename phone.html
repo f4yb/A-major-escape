@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hot or Cold: Escape - phone</title>
+<!-- Socket.IO is how the phone talks to the laptop -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<link rel="stylesheet" href="css/phone.css" />
+</head>
+<body>
+<main>
+  <h1>HOT OR COLD: ESCAPE &middot; PHONE</h1>
+
+  <!-- FIRST SCREEN: type in the room code -->
+  <!-- maxlength="4" stops you typing more than four letters. join.js runs when you press the button -->
+  <div class="card" id="join">
+    <input id="code" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" />
+    <button class="go" id="joinbtn" style="margin-top:12px">Join</button>
+    <div class="err" id="joinerr" hidden></div>
+    <p class="label">The code is in the laptop's menu under Player tracking (set it to Phone first).</p>
+  </div>
+
+  <!-- SECOND SCREEN: shown once you have joined -->
+  <!-- "hidden" keeps it out of sight. join.js takes that off once the laptop has let you in -->
+  <div id="live" hidden>
+    <div class="card">
+      <div id="state">Waiting for the laptop to start</div>
+      <!-- screen.js puts the real distance where the dash is, 10 times a second -->
+      <div class="big"><span id="d">-</span><span style="font-size:28px"> m</span></div>
+      <div class="label">to the nearest key</div>
+      <div class="row" style="margin-top:12px"><span id="keys">Keys 0 / 0</span><span id="time"></span></div>
+    </div>
+
+    <div class="card">
+      <!-- these two have to be done in order, so they have numbers on them -->
+      <button class="go" id="sensors">1. Enable walking sensors</button>
+      <button id="calib">2. Stand in the middle of the room facing the top wall, then tap</button>
+      <p class="label">Hold the phone flat in front of you and turn your whole body when you turn, the sound follows the phone, not your head. If your dot drifts, the laptop can drag it back.</p>
+      <div class="row label"><span id="pos">You: -</span><span id="link">-</span></div>
+    </div>
+  </div>
+</main>
+
+<!-- The phone's code. Keep them in this order, join.js goes last because it uses the others. -->
+<script src="js/phone/settings.js"></script>
+<script src="js/phone/sensors.js"></script>
+<script src="js/phone/position.js"></script>
+<script src="js/phone/screen.js"></script>
+<script src="js/phone/join.js"></script>
+</body>
+</html>

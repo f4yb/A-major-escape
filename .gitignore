@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Node (in case server/ uses it)
+node_modules/
+
+# Secrets and certificates
+.env
+.env.*
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

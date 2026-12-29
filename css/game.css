@@ -1,0 +1,139 @@
+/* A quick guide to reading CSS, if you haven't used it much:
+     name { ... }    changes every one of that kind of thing, so button { } is every button
+     .name { ... }   changes everything with class="name"
+     #name { ... }   changes the one thing with id="name"
+     name:hover      only while the mouse is on it
+     name[hidden]    only while our code has it switched off
+   The files in js/game show and hide things and fill in words. This file decides how they look. */
+
+/* How the game page looks: the menu, the room and the operator panel. */
+
+/* The colours. Change one thing  and it changes everywhere. */
+/* bg = background, panel = the boxes, line = thin borders, txt = writing, mute = greyed out writing,
+   esc = Escapee (green), chs = Chaser (red), key = keys (yellow).
+   Anywhere below, var(--esc) means "use the esc colour from here". */
+:root { --bg:#07080c; --panel:#10131b; --line:#252b3b; --txt:#d9deea; --mute:#8a93a8;
+        --esc:#35e0c2; --chs:#ff3b4e; --key:#ffcf4a; }
+/* without this, adding padding to a box would also make it bigger */
+* { box-sizing:border-box; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+            font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+
+/* the room itself, always as big as the window allows */
+/* vw is a hundredth of the window's width and vh is a hundredth of its height. room.js changes the shape to match the
+   room size. The top and transform together put it exactly halfway down. */
+#wrap { position:relative; width:min(100vw,150vh); aspect-ratio:3/2; margin:0 auto; top:50%; transform:translateY(-50%); }
+canvas { width:100%; height:100%; display:block; background:#0b0d12; }
+
+/* full-screen covers: the menu, the pause screen and the end screen */
+/* fixed with inset:0 means it covers the whole window. z-index is the order things are stacked in: the
+   covers are 5 and the Level 5 panel is 4, so the pause screen goes over the panel. */
+.overlay { position:fixed; inset:0; background:rgba(4,5,8,.88); display:flex; align-items:flex-start;
+           justify-content:center; overflow:auto; padding:20px; z-index:5; }
+.overlay[hidden] { display:none; }
+/* narration bar: sits at the bottom of the screen and lets clicks through to the room (except its Skip button) */
+#brief { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:5; display:flex; gap:14px; align-items:center;
+         background:rgba(10,12,18,.92); border:1px solid #35e0c2; border-radius:10px; padding:10px 16px; color:#cfd6e6;
+         font-size:14px; pointer-events:none; box-shadow:0 6px 24px rgba(0,0,0,.5); max-width:calc(100% - 32px); }
+#brief[hidden] { display:none; }
+#brief b { color:#35e0c2; letter-spacing:.1em; white-space:nowrap; }
+/* clicks go through the bar, but this one button still has to work, so switch them back on for it */
+#brief button { pointer-events:auto; white-space:nowrap; }
+
+/* the box in the middle of a cover */
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 24px;
+         width:min(860px,100%); margin:auto; }
+h1 { margin:0 0 2px; font-size:26px; letter-spacing:.04em; }
+h2 { margin:18px 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:var(--mute); }
+.sub { color:var(--mute); margin:0 0 6px; }
+/* grid is for columns. 1fr 1fr means two columns that share the space equally */
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+/* on a narrow window, go down to one column so nothing gets squashed */
+@media (max-width:700px){ .cols{grid-template-columns:1fr;} }
+.role { border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+.role b.e { color:var(--esc); } .role b.c { color:var(--chs); }
+.role p { margin:6px 0 0; color:var(--mute); font-size:14px; }
+
+/* little keyboard keys, like W A S D in the help */
+kbd { background:#1b2030; border:1px solid #333c55; border-bottom-width:2px; border-radius:5px; padding:0 6px;
+      font:12px ui-monospace,Consolas,monospace; color:var(--txt); }
+
+/* buttons, drop-downs and boxes you can type in */
+label { display:block; margin:6px 0; cursor:pointer; }
+select, button { font:inherit; color:var(--txt); background:#1a2030; border:1px solid #333c55; border-radius:8px; padding:8px 12px; }
+select { width:100%; margin-top:3px; }
+button { cursor:pointer; } button:hover { border-color:#5a6aa0; }
+/* "go" is for the main button on a screen, the one most people want to press */
+button.go { background:#1d6b5d; border-color:#35e0c2; font-weight:600; font-size:17px; padding:12px 26px; }
+button.go:hover { background:#238b79; }
+
+/* lining things up in a row */
+.row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+.row > * { flex:0 0 auto; }
+.grow { flex:1 1 220px !important; }
+.note { color:var(--mute); font-size:13px; margin:6px 0 0; }
+.warn { color:#ffb454; }
+#status { min-height:1.3em; }
+#dev[hidden] { display:none; }
+input[type=number] { font:inherit; color:var(--txt); background:#1a2030; border:1px solid #333c55; border-radius:8px; padding:8px 12px; width:100%; margin-top:3px; }
+.big { font-size:30px; margin:0 0 4px; }
+
+/* "How to play" stays hidden until you press the button */
+.help { display:none !important; }
+body.showhelp .help { display:block !important; }
+body.showhelp .cols.help { display:grid !important; }
+
+/* tidier menu */
+.panel.menu { width:min(640px,100%); }
+.panel.menu h1 { text-align:center; }
+.panel.menu > .sub { text-align:center; margin-bottom:18px; }
+/* the row of drop-downs at the top of the menu */
+.main { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+@media (max-width:640px){ .main{grid-template-columns:1fr;} }
+.main label, .fold label { margin:0; color:var(--mute); font-size:13px; }
+.main select { color:var(--txt); font-size:15px; }
+/* the yellow box with the room code in it */
+.callout { margin-top:14px; padding:12px 14px; border:1px solid var(--key); border-radius:10px; background:#17150c; }
+.callout[hidden] { display:none; }
+#pcode { font-size:24px; letter-spacing:.18em; color:var(--key); margin-left:6px; }
+.startrow { display:flex; gap:10px; justify-content:center; margin:20px 0 4px; }
+.startrow .go { min-width:180px; }
+.howto { margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+
+/* the sections that fold open and shut */
+.fold { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; }
+.fold:first-of-type { margin-top:18px; }
+.fold[hidden] { display:none; }
+.fold summary { cursor:pointer; font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:var(--mute); list-style:none; }
+.fold summary::-webkit-details-marker { display:none; }
+/* the little arrow. 25B8 is the code for that character, and it turns to point down when the section is open */
+.fold summary::before { content:'\25B8'; display:inline-block; width:16px; transition:transform .15s; }
+.fold[open] summary::before { transform:rotate(90deg); }
+.fold summary:hover { color:var(--txt); }
+.fold summary .note { text-transform:none; letter-spacing:0; margin-left:6px; }
+.fold[open] > summary { margin-bottom:10px; }
+.fold .cols { margin-bottom:6px; }
+
+/* the little picture of the room in the menu */
+#roomprev { max-width:100%; height:auto; display:block; margin:12px auto 0; border:1px solid var(--line); border-radius:8px; background:#0b0d12; }
+label.radio { margin:6px 0; color:var(--txt); font-size:15px; }
+label.radio .note { display:inline; margin-left:4px; }
+/* lines with nothing in them would still leave a gap, so hide them */
+#route:empty, #meters:empty, #status:empty, label[hidden] { display:none; }
+
+
+/* Level 5 operator panel (for whoever is on the laptop) */
+/* pinned to the top right corner, on top of the room but under the menus */
+#op { position:fixed; top:10px; right:10px; width:min(330px, 44vw); background:rgba(16,19,27,.96); border:1px solid var(--key);
+      border-radius:12px; padding:12px 14px; z-index:4; font-size:14px; line-height:1.4; }
+#op[hidden], #op section[hidden] { display:none; }
+#op h3 { margin:0 0 6px; font-size:12px; letter-spacing:.12em; color:var(--key); }
+#op section { border-top:1px solid var(--line); margin-top:8px; padding-top:8px; }
+#op .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--mute); }
+#op .hear { color:var(--txt); font-style:italic; }
+#op .big { font-size:20px; font-weight:700; margin:2px 0; }
+#op .row { margin-top:6px; } #op .row button { flex:1 1 0; padding:8px 6px; }
+/* green for ducked and red for didn't duck, so nobody has to stop and read them in a hurry */
+#op button.ok { background:#1d6b5d; border-color:var(--esc); } #op button.bad { background:#5a1820; border-color:var(--chs); }
+#op button:disabled { opacity:.35; cursor:default; }
+#opLog { font-size:12px; color:var(--mute); margin:4px 0 0; padding-left:16px; }
