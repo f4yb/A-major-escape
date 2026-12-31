@@ -1,12 +1,7 @@
 /*
   Builds the Chaser's sounds, plus the thud and alarm for walking into a wall.
 
-  Most sounds in here have an "envelope", which is how the volume changes from the start of a note to the end:
-    attack  = how long it takes to reach full volume (tiny = it starts suddenly, long = it fades in)
-    decay   = how long it takes to drop down from that peak
-    sustain = how loud it stays while the note is held (0 = silent, 1 = full volume)
-    release = how long it takes to fade out once the note ends
-  Attack, decay and release are times in seconds. Sustain is a volume level.
+  If envelopes (attack, decay, sustain, release) are new to you, they're explained in audio-escapee.js.
 */
 'use strict';
 
