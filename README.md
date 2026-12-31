@@ -74,11 +74,11 @@ Narration clips can move into one ear at set times. The cues are in `NARR_CUES` 
 
 The villain's voice in `intro mmr.mp3` gets a live "villain" effect while it plays (the mp3 itself is unchanged): his own pitch (pitching it down made him hard to understand), a little extra bass, a touch of distortion mixed in with his clean voice, and a light room echo. It's kept light on purpose so his words stay easy to understand. The clips that get it are listed in `NARR_FX`, and each part can be adjusted in `VILLAIN` in `js/game/settings-narration.js` (pitch, sub, distortion, distortionMix, bass, treble, reverb, level).
 
-The Chaser's sound is now a **growl** (the default; footsteps, chains and breathing are still in the Sound setup menu). It follows the same rules as the key's twinkle. **Left/right:** it goes through the same virtual head, so a Chaser on your right is louder in your right ear (measured about 2.5–3.5 dB at 1 m) and reaches it first. **In front / behind:** like the twinkle, it is bright in front, a little duller to the side and dull behind (`GROWL_MUFFLE_FRONT` 8000 Hz, `GROWL_MUFFLE_SIDE` 1500 Hz, `GROWL_MUFFLE_BEHIND` 200 Hz); behind measured about 5 dB duller and 4.5 dB quieter than in front. **Distance:** a steady pace (one growl a second) at every distance, 6 dB louder each time the distance halves, between `CHASER_MIN_DB` and `CHASER_MAX_DB` (measured about −50 dB at 12 m rising to about −22 dB right beside you). It was much quieter than the footsteps, so it was raised to `GROWL_VOLUME = 8` dB.
+The Chaser's sound is a **growl** (the default; footsteps, chains and breathing are still in the Sound setup menu). It follows the same rules as the key's twinkle. **Left/right:** it goes through the same virtual head, so a Chaser on your right is louder in your right ear (measured about 2.5–3.5 dB at 1 m) and reaches it first. **In front / behind:** like the twinkle, it is bright in front, a little duller to the side and dull behind (`GROWL_MUFFLE_FRONT` 8000 Hz, `GROWL_MUFFLE_SIDE` 1500 Hz, `GROWL_MUFFLE_BEHIND` 200 Hz); behind measured about 5 dB duller and 4.5 dB quieter than in front. **Distance:** a steady pace (one growl a second) at every distance, 6 dB louder each time the distance halves, between `CHASER_MIN_DB` and `CHASER_MAX_DB` (measured about −50 dB at 12 m rising to about −22 dB right beside you). It was much quieter than the footsteps, so it was raised to `GROWL_VOLUME = 8` dB.
 
 The footsteps (if you switch back to them) work like the key's twinkle: a steady walking pace (about 2 steps a second) at every distance, getting louder as the Chaser closes in, 6 dB per halving of the distance, between `CHASER_MIN_DB` (−24 dB, the far side of the room) and `CHASER_MAX_DB` (−8 dB, right next to you). We measured peaks of about −15 dB with the Chaser 0.75 m away and −37 dB from 11 m away. The footsteps are mostly a low thud, and a head barely changes the loudness of low sounds between the ears (about 2 dB even at full binaural, under 1 dB at `BINAURAL_WIDTH = 0.5`), so you hear their direction mainly from the timing difference between your ears.
 
-The game uses binaural audio with no extra stereo panning: the HRTF decides which ear hears the sound first and how it's coloured. (Before 9 Dec, a bug mixed the HRTF's two ears back into mono and plain stereo panning did all the work.) For testing, `BINAURAL_WIDTH` turns the nearer ear down to shrink the loudness difference between the ears, without touching the timing difference. It's set to 0.5, which roughly halves it.
+The game uses binaural audio with no extra stereo panning: the HRTF decides which ear hears the sound first. For testing, `BINAURAL_WIDTH` turns the nearer ear down to shrink the loudness difference between the ears, without touching the timing difference. It's set to 0.5, which roughly halves it.
 
 The key's twinkle starts at 1320 Hz (`TWINKLE_PITCH`). We also tried it an octave and two octaves lower, and with a clashing semitone partner on every note (`TWINKLE_DISSONANCE`, now 0 = off); those settings are still there to try. Lower pitches get a smaller difference between the ears (about 6.5 dB at 660 Hz, 3.6–5.1 dB at 330 Hz, at full binaural), so `ILD_TWINKLE_DB` and the `TWINKLE_MUFFLE_...` values have to change with the pitch. The table below is from an earlier version of the key sound (starting at about 1310 Hz), with the key 4 m away and `BINAURAL_WIDTH = 0.5`:
 
@@ -99,13 +99,13 @@ Front and back: the HRTF is a generic head, not the player's own, so its outer-e
 
 With the keyboard, "in front" means up the screen, the same as before. With the phone it's whichever way the walker is facing. Without that, the key would swap ears every time they turned round.
 
-If you want to change it, the settings are in `js/game/settings-sound.js`. `EAR_PAN` adds extra left/right panning on top of the HRTF (0 = pure binaural, 0.3 = a gentle push, 0.8 = how we tested before). `BINAURAL_WIDTH` sets the loudness difference between the ears (1 = full, 0.5 = half, 0 = none, so only timing and tone colour are left). `TWINKLE_MAX_DB` sets the loudest the key's twinkle gets (right at the key) and `TWINKLE_MIN_DB` how faint it gets far away. `FRONT_BACK_MARKERS = true` adds a high tick to the glisten in front and a low thump behind. Setting `BINAURAL` to false turns the HRTF off and goes back to plain stereo panning.
+If the tester wants to change it, the settings are in `js/game/settings-sound.js`. `EAR_PAN` adds extra left/right panning on top of the HRTF (0 = pure binaural, 0.3 = a gentle push, 0.8 = how we tested before). `BINAURAL_WIDTH` sets the loudness difference between the ears (1 = full, 0.5 = half, 0 = none, so only timing and tone colour are left). `TWINKLE_MAX_DB` sets the loudest the key's twinkle gets (right at the key) and `TWINKLE_MIN_DB` how faint it gets far away. `FRONT_BACK_MARKERS = true` adds a high tick to the glisten in front and a low thump behind. Setting `BINAURAL` to false turns the HRTF off and goes back to plain stereo panning.
 
 Two of the output modes in the menu affect this. "Two headphones, two output devices" and "Speakers / testing" both keep the direction. "One jack, hard L/R split" doesn't, because each player only gets one channel. The game switches to full stereo by itself when there's only one player (Levels 1–3, which have no Chaser).
 
 ## Level 5: James's weapons
 
-Level 6 was removed; Level 5 is the last level again: a **5:00 countdown**, 5 keys and a faster Chaser on the arrow keys. Its spoken lead-in is now the ElevenLabs recording `music/level 4 to level 5 (Edward).mp3`, in place of `level 4 to level 5.mp3`.
+Level 5 is the last level: 5 keys and a faster Chaser on the arrow keys. Its spoken lead-in is  the ElevenLabs recording `music/level 4 to level 5 (Edward).mp3`.
 
 Six times in the round James throws something musical over the player's head:
 
@@ -118,8 +118,6 @@ Six times in the round James throws something musical over the player's head:
 | 4:00 | spinning cymbal (`weapon 5 spinning cymbal.wav`) |
 | 4:50 | harp arrow again |
 
-The last one is at 4:50, not 5:00: the round ends at 5:00 (time's up), so a throw then would never reach the player.
-
 Each throw plays the "duck" call first (`music/duck.wav`, taken from `Sequence 01_4.mp4`), then the weapon flies in from in front, passes right overhead about 2.9 s after the throw starts, and carries on behind (louder as it comes, lower in pitch and muffled as it goes). The weapon files are already binaural, so the weapon always passes over the player's head, whichever way they are facing.
 
 The **operator panel** in the top right of the laptop screen shows what the player is hearing, **DUCK call… → INCOMING → DUCK NOW!**, and two buttons (they unlock once the weapon is flying):
@@ -130,7 +128,7 @@ The **operator panel** in the top right of the laptop screen shows what the play
 
 The panel also shows when the next throw is due and keeps a short log. All of this is set in `WEAPONS` in `js/game/settings-levels.js` (`times`, `files`, `names`, `duckFile`, `judgeFor`, `level`, `duckLevel`).
 
-## Things you can tweak yourself
+## Things you as a tester can tweak yourself
 
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
@@ -160,7 +158,3 @@ The panel also shows when the next throw is due and keeps a short log. All of th
 - The compass is unreliable near steel and electronics, so in some rooms the steps go in slightly the wrong direction.
 - Swinging the phone around in your hand adds extra steps that weren't really taken.
 - The phone needs internet for one script (Socket.IO). Mobile data is fine.
-
-## Testing on one laptop
-
-You don't need to walk around to check it works. Open the game in one browser window and `phone.html` in another (side by side). On the phone page W/S walk forward and back, A/D step sideways and Q/E turn. In phone mode the game doesn't pause when you click on the other window, so the walker's dot moves and the sound follows. There's also `window.hocDebug` in the browser console if you want to look at the game state.
