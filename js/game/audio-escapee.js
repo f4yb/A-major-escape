@@ -36,7 +36,7 @@ function setupOutputs() {
 // It's a cheap way of making something that sounds like a real bell.
 // The FM bell's harmonicity of 2.01 (a slightly out-of-tune octave) makes each note shimmer.
 // Four numbers describe how each note fades, and you'll see them all over the audio files:
-//   attack  = how long it takes to reach full volume (tiny = it hits, long = it swells)
+//   attack  = how long it takes to reach full volume (tiny = it starts suddenly, long = it fades in)
 //   decay   = how long it takes to drop down from there
 //   sustain = how loud it stays while the note is held (0 = it doesn't, like a drum)
 //   release = how long it takes to fade out after the note ends
